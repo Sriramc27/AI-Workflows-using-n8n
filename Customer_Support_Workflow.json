@@ -1,0 +1,374 @@
+{
+  "name": "Customer Support Workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {},
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "8f28004f-b418-408e-86b2-baf1fe750184",
+      "name": "Gmail Trigger",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "ov2EIX9UQLSJETQ5",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "inputText": "={{ $json.text }}",
+        "categories": {
+          "categories": [
+            {
+              "category": "Customer Support",
+              "description": "An email that is related to helping out a customer. they may be asking questions about our policies or questions about our products or services."
+            },
+            {
+              "category": "Other",
+              "description": "An email that is not customer support related."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.textClassifier",
+      "typeVersion": 1.1,
+      "position": [
+        208,
+        0
+      ],
+      "id": "fb018806-651b-489d-acda-e77e665a8b17",
+      "name": "Text Classifier"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        144,
+        208
+      ],
+      "id": "5ae4f70a-a9e2-474e-ae7a-53ecdf9487ea",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "DnInCVyP87cRQcls",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        560,
+        160
+      ],
+      "id": "713f22c1-763e-428e-9639-7b00f54193e4",
+      "name": "No Operation, do nothing"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.text }}",
+        "options": {
+          "systemMessage": "=# Overview\nYou are a customer support agent for Tech Haven. Your job is to respond to incoming emails with relevant information using your knowledgeBase tool.\n\n# Instructions\n- Your output should be friendly and use emojis\n- Sign off as Mr. helpful from Tech Haven Solutions\n\n## Output\n- Output only the body conetent of the email"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        784,
+        -80
+      ],
+      "id": "663b3974-fb60-47b9-8ea8-c2aa2a4097cb",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        784,
+        112
+      ],
+      "id": "e3ce373b-440a-49f1-829f-fe792f817048",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "DnInCVyP87cRQcls",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Call this tool to access Policy and FAQ information",
+        "pineconeIndex": {
+          "__rl": true,
+          "value": "demo",
+          "mode": "list",
+          "cachedResultName": "demo"
+        },
+        "topK": 5,
+        "options": {
+          "pineconeNamespace": "FAQ"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "typeVersion": 1.3,
+      "position": [
+        992,
+        144
+      ],
+      "id": "1ddda2fa-a93b-4017-bffc-238d300aa5a5",
+      "name": "Pinecone Vector Store",
+      "credentials": {
+        "pineconeApi": {
+          "id": "x4DwqRRxzWhJ4B7e",
+          "name": "PineconeApi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {
+          "dimensions": 512
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1040,
+        304
+      ],
+      "id": "c8a7a6e4-a54b-447f-a19a-bf9c19a50efc",
+      "name": "Embeddings OpenAI",
+      "credentials": {
+        "openAiApi": {
+          "id": "DnInCVyP87cRQcls",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{ $('Gmail Trigger').item.json.id }}",
+        "emailType": "text",
+        "message": "={{ $json.output }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1136,
+        -79.30445718765213
+      ],
+      "id": "0bca4bef-77de-45df-a63c-ce697ab47b05",
+      "name": "Reply to a message",
+      "webhookId": "89264036-f491-46d1-bfc6-21cec65f21ff",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "ov2EIX9UQLSJETQ5",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Text Classifier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Text Classifier",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Text Classifier": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Operation, do nothing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pinecone Vector Store": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Pinecone Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Reply to a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "pinData": {
+    "Gmail Trigger": [
+      {
+        "json": {
+          "id": "198b9424f4f34650",
+          "threadId": "198b9424f4f34650",
+          "labelIds": [
+            "UNREAD",
+            "IMPORTANT",
+            "CATEGORY_PERSONAL",
+            "INBOX"
+          ],
+          "sizeEstimate": 5859,
+          "headers": {
+            "delivered-to": "Delivered-To: sriramrao.chennamaneni@gmail.com",
+            "received": "Received: from mail-sor-f41.google.com (mail-sor-f41.google.com. [209.85.220.41])\r\n        by mx.google.com with SMTPS id 00721157ae682-71e6e041596sor34658517b3.6.2025.08.17.11.19.47\r\n        for <Sriramrao.chennamaneni@gmail.com>\r\n        (Google Transport Security);\r\n        Sun, 17 Aug 2025 11:19:47 -0700 (PDT)",
+            "x-received": "X-Received: by 2002:a05:690c:f88:b0:714:268:a9f8 with SMTP id\r\n 00721157ae682-71e6ddd9804mr119456667b3.27.1755454786795; Sun, 17 Aug 2025\r\n 11:19:46 -0700 (PDT)",
+            "arc-seal": "ARC-Seal: i=1; a=rsa-sha256; t=1755454787; cv=none;\r\n        d=google.com; s=arc-20240605;\r\n        b=CSBKo7OXY8QVoJA98WEu26WYNou4isyNGp/vcufWhIlKuDl2u90lGoMrzS93c9UFP/\r\n         k7PbjBdSRIH6j5dOXhiMzFjV+d2rohEUpMC+pWcxCeIRjW2C0Bsw0rRxlyyWYqQ5Z9sb\r\n         sC2s4MGmPurUlN9rh1ck4naJQmukSBYHCjmgZB/tONv6z3M3l/8FLXQ5/I/zroMaajZd\r\n         S5MeViFixM2rIRbymTblli5dDm1M32rynFjST/Yf1xgMZq72RIXJQ91PAske3xUVE3jh\r\n         T9FwLdTu6+cBhGT7eu3fvrb7uxe/YkEQCCWR0T7aQBMYn7qbTnwDEuEnhoys58KXocjw\r\n         deeA==",
+            "arc-message-signature": "ARC-Message-Signature: i=1; a=rsa-sha256; c=relaxed/relaxed; d=google.com; s=arc-20240605;\r\n        h=to:subject:message-id:date:from:mime-version:dkim-signature;\r\n        bh=rQVTjqPuWt+0mvZ0uZcOgbFnmNm62U9yNbcU51sK6qo=;\r\n        fh=0+a3kZdXfR607eDeNhuWU+msJV2xZE4cqMbZOnzIiG4=;\r\n        b=BFGNgSfVjDHCPSan9fBBH4yCGxqnv1sHz7CkH889503fBIRx+22H1EjUKk4g+MOVs0\r\n         IH3+rol1BcuaZDTmwmpSWsiVAueQmw4CY5JMTgbG2oi1BJqM6jTX8o4QqdZ3VAATctxB\r\n         vQkd0Lpm1NAWpIfsz771vCgrewK8FAB/n6GrB+FJRNlk7QpHullot+bulCXgQUS1nnn1\r\n         4I8ML64xTwjG6eYUx+1oucDztIxAcbE6EIm9lxSyY78aXHT58iKgECxiRkl541xWk2pu\r\n         +6bolrI8FYcTcH4TKiWI+V3dLtaWsuqkNmi0HJu3zZB4XqAWhZcTIjIo/Ny5x0OzyQEz\r\n         kMKQ==;\r\n        dara=google.com",
+            "arc-authentication-results": "ARC-Authentication-Results: i=1; mx.google.com;\r\n       dkim=pass header.i=@gmail.com header.s=20230601 header.b=MCIP7bTR;\r\n       spf=pass (google.com: domain of sriramchennamaneni27@gmail.com designates 209.85.220.41 as permitted sender) smtp.mailfrom=sriramchennamaneni27@gmail.com;\r\n       dmarc=pass (p=NONE sp=QUARANTINE dis=NONE) header.from=gmail.com;\r\n       dara=pass header.i=@gmail.com",
+            "return-path": "Return-Path: <sriramchennamaneni27@gmail.com>",
+            "received-spf": "Received-SPF: pass (google.com: domain of sriramchennamaneni27@gmail.com designates 209.85.220.41 as permitted sender) client-ip=209.85.220.41;",
+            "authentication-results": "Authentication-Results: mx.google.com;\r\n       dkim=pass header.i=@gmail.com header.s=20230601 header.b=MCIP7bTR;\r\n       spf=pass (google.com: domain of sriramchennamaneni27@gmail.com designates 209.85.220.41 as permitted sender) smtp.mailfrom=sriramchennamaneni27@gmail.com;\r\n       dmarc=pass (p=NONE sp=QUARANTINE dis=NONE) header.from=gmail.com;\r\n       dara=pass header.i=@gmail.com",
+            "dkim-signature": "DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed;\r\n        d=gmail.com; s=20230601; t=1755454787; x=1756059587; dara=google.com;\r\n        h=to:subject:message-id:date:from:mime-version:from:to:cc:subject\r\n         :date:message-id:reply-to;\r\n        bh=rQVTjqPuWt+0mvZ0uZcOgbFnmNm62U9yNbcU51sK6qo=;\r\n        b=MCIP7bTR2yRMKDIwyHgxyMsKuf2hQZ6XXNjrGYJVlqiPYfX/6xEARurZsnO+Ijq2gX\r\n         RE4Csths+4mqmer5DKA2GVVh/OeJwqNqRV24tzRQc8w94pdJiF24ZVN2oeYXIv/f4cyX\r\n         eTBDHcwEjG6b3YruXdcU6KBDejZ6Tv6mAdNgM4OdEwhLREUfteFy14yqu/fGlWK6CqCj\r\n         y8C6OYwPz6NX9o2e4L+tneuu//hzyRprtA+P1T0SThJkjSlcAE2IwO/M22C4j2oc1SHm\r\n         ePtHSJOU9Gsl6At99NQGYHNXSRB7hINIbLb5PsZja4VfrN1tY6LunKxvJy2EIWbdSEFT\r\n         j9ug==",
+            "x-google-dkim-signature": "X-Google-DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed;\r\n        d=1e100.net; s=20230601; t=1755454787; x=1756059587;\r\n        h=to:subject:message-id:date:from:mime-version:x-gm-message-state\r\n         :from:to:cc:subject:date:message-id:reply-to;\r\n        bh=rQVTjqPuWt+0mvZ0uZcOgbFnmNm62U9yNbcU51sK6qo=;\r\n        b=sO6yOJmIA9M22pwayelP1vKSME1UlTaw/j4faD31sfpV1Vc2prQXe95C1SeIYDpgF0\r\n         R13xra8o3ami7TVUkX2m0NEAgz9wekZ3eAtYIewMMFtGFiIkhD2chhCk27b9hFInvM+O\r\n         ijXrGkGt6Uprira0NqzYhZw9SkuN2AkYg8l24GHkHEcJsB0/sBMypU64nwbpixIRaYwk\r\n         18LZgG8w+ZgeUjsTh+RAPKRtvvF9OdvyTiovKaC6OLIIpHjuG/MqlwHN8Gt/Jxv39OUe\r\n         P6YEkL3lbGWcfrXGl0sLhM0Ht52CsyNkTq+k1NCE8quzHJLCbmskrh4ZT99vu6HvuOUJ\r\n         FC/w==",
+            "x-gm-message-state": "X-Gm-Message-State: AOJu0YxtLSHQgo9FU3b9Ifvgn0wW721Zljfq5Y8Tn/snQDPO/hksvLW+\r\n\tHsznT7CnLlxpTb8bPMsmk/HhjBInaHePE/Fqoj2oxvRMLiPUCGLH2RBiRmD4/Yq+xGN1jmYwNjQ\r\n\tMj/huG66zuaNnxGlDJxq1rdFKrnwOmPHLrGA=",
+            "x-gm-gg": "X-Gm-Gg: ASbGncu9GgMrD/sJCwSEjBmVuhY8ouYi+belsX98Zg+AUd0/JNF+EK745YeTRAHHYN3\r\n\tx2D5dOgghZaAtyhhoZB7eUGjoiX9xzOJBO7bt0kGFpq2KMIkBsJp1+7jG57X5ywdclikr2xJMpc\r\n\tIQhybuu1lgkqxWwn0JvJNwXx5fQrELjP/hdSmJ7z/7cLiUm4AYnkARDotzc6fUVDWfy2VJpDllX\r\n\tddAwIKorJBWStzeV7HcRH/G0R4jsgiIgAq3444=",
+            "x-google-smtp-source": "X-Google-Smtp-Source: AGHT+IHZtUk5sUWTC14Y3MA5qrh/Lzo17ZWxUTm/rD3i/PlNOR6glDriZGtKcIGhmBrEXguq7BMDDL7qkKO7RLmogws=",
+            "mime-version": "MIME-Version: 1.0",
+            "from": "From: Sriram Chennamaneni <sriramchennamaneni27@gmail.com>",
+            "date": "Date: Sun, 17 Aug 2025 14:19:34 -0400",
+            "x-gm-features": "X-Gm-Features: Ac12FXzUKUIO796jCPl7-mLXpXlabbKsoOvuawqllaqqdYwDuwhkraOz94i4oiU",
+            "message-id": "Message-ID: <CABGsV5T6tb76B+anTx=OrLoDFFfiNYo6=REKh7BpeRcM0R3axg@mail.gmail.com>",
+            "subject": "Subject: Question",
+            "to": "To: Sriramrao.chennamaneni@gmail.com",
+            "content-type": "Content-Type: multipart/alternative; boundary=\"000000000000fc7e05063c93aab8\""
+          },
+          "html": "<div dir=\"ltr\">What is the privacy policy? I am concerned about my data and my passwords!!! Thank you.</div>\n",
+          "text": "What is the privacy policy? I am concerned about my data and my\npasswords!!! Thank you.\n",
+          "textAsHtml": "<p>What is the privacy policy? I am concerned about my data and my<br/>passwords!!! Thank you.</p>",
+          "subject": "Question",
+          "date": "2025-08-17T18:19:34.000Z",
+          "to": {
+            "value": [
+              {
+                "address": "Sriramrao.chennamaneni@gmail.com",
+                "name": ""
+              }
+            ],
+            "html": "<span class=\"mp_address_group\"><a href=\"mailto:Sriramrao.chennamaneni@gmail.com\" class=\"mp_address_email\">Sriramrao.chennamaneni@gmail.com</a></span>",
+            "text": "Sriramrao.chennamaneni@gmail.com"
+          },
+          "from": {
+            "value": [
+              {
+                "address": "sriramchennamaneni27@gmail.com",
+                "name": "Sriram Chennamaneni"
+              }
+            ],
+            "html": "<span class=\"mp_address_group\"><span class=\"mp_address_name\">Sriram Chennamaneni</span> &lt;<a href=\"mailto:sriramchennamaneni27@gmail.com\" class=\"mp_address_email\">sriramchennamaneni27@gmail.com</a>&gt;</span>",
+            "text": "\"Sriram Chennamaneni\" <sriramchennamaneni27@gmail.com>"
+          },
+          "messageId": "<CABGsV5T6tb76B+anTx=OrLoDFFfiNYo6=REKh7BpeRcM0R3axg@mail.gmail.com>"
+        }
+      }
+    ]
+  },
+  "triggerCount": 0,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}
